@@ -1,0 +1,52 @@
+#!/bin/sh
+# commit-msg hook — owner rule: a commit message is ONE line, at most 80 characters,
+# with no co-author or session trailers.
+#
+# Trailer lines (Co-Authored-By, Claude-Session, Signed-off-by) are stripped automatically,
+# because tools add them by default; anything else beyond one line is rejected.
+#
+# Enabled per clone with:  git config core.hooksPath .githooks
+# Optional conventional-commit check (feat:, fix:, chore: ...):
+#                          git config hooks.conventional true
+
+file="$1"
+
+# Drop git's comment lines, the trailers, and blank lines.
+grep -v -e '^#' "$file" \
+  | grep -v -i -e '^co-authored-by:' -e '^claude-session:' -e '^signed-off-by:' \
+             -e '^this reverts commit ' \
+  | sed -e 's/[[:space:]]*$//' \
+  | grep -v '^$' > "$file.clean"
+
+lines=$(wc -l < "$file.clean" | tr -d ' ')
+msg=$(head -n1 "$file.clean")
+
+if [ "$lines" -eq 0 ]; then
+  rm -f "$file.clean"
+  echo "ERROR: empty commit message" >&2
+  exit 1
+fi
+
+if [ "$lines" -gt 1 ]; then
+  rm -f "$file.clean"
+  echo "ERROR: commit message must be a single line (got $lines lines)" >&2
+  exit 1
+fi
+
+len=$(printf '%s' "$msg" | wc -m | tr -d ' ')
+if [ "$len" -gt 80 ]; then
+  rm -f "$file.clean"
+  echo "ERROR: commit message is $len characters; the limit is 80" >&2
+  echo "  $msg" >&2
+  exit 1
+fi
+
+if [ "$(git config --bool hooks.conventional)" = "true" ] && \
+   ! printf '%s' "$msg" | grep -qE '^(feat|fix|chore|docs|style|refactor|test|build|ci|perf|revert)(\(.+\))?: .{10,}'; then
+  rm -f "$file.clean"
+  echo "ERROR: use conventional format, e.g. 'feat: add domain onboarding' (10+ char description)" >&2
+  exit 1
+fi
+
+mv "$file.clean" "$file"
+exit 0

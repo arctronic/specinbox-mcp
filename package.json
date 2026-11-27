@@ -1,0 +1,46 @@
+{
+  "name": "specinbox-mcp",
+  "version": "0.1.0",
+  "description": "MCP server for Specinbox: give AI agents a disposable email inbox and let them read the OTP. Create inboxes, list and read messages, wait for a code.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "specinbox-mcp": "dist/index.js"
+  },
+  "main": "dist/index.js",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "prepublishOnly": "npm run build && npm test"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "specinbox",
+    "email",
+    "inbox",
+    "otp",
+    "testing",
+    "ai-agents",
+    "claude",
+    "cursor"
+  ],
+  "homepage": "https://specinbox.com/docs/mcp",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.0.0",
+    "vitest": "^5.0.0"
+  }
+}
