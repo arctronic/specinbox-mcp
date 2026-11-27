@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 
 export const DEFAULT_API_URL = "https://devapi.temp-mail.lol";
 
-const VERSION: string = createRequire(import.meta.url)("../package.json").version;
+export const VERSION: string = createRequire(import.meta.url)("../package.json").version;
 
 export interface Inbox {
   id: string;
@@ -84,7 +84,7 @@ export class SpecinboxError extends Error {
 
 const HINTS: Record<string, string> = {
   unauthenticated: "The API key was rejected. Check SPECINBOX_API_KEY (a tm_live_ or tm_test_ key from https://specinbox.com/keys).",
-  insufficient_scope: "The API key lacks a scope this tool needs (inboxes:read, inboxes:write or messages:read). Use a secret key or widen the restricted key.",
+  insufficient_scope: "The API key lacks a scope this tool needs (inboxes:write or messages:read). Use a secret key or widen the restricted key.",
   ip_not_allowed: "This key has an IP allowlist and the current machine is not on it.",
   account_suspended: "The organization is suspended; contact support.",
   forbidden: "The key's mode does not allow this (for example a test-only route with a live key).",

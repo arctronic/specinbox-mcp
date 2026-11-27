@@ -61,11 +61,11 @@ Add to `.cursor/mcp.json` in the project (or `~/.cursor/mcp.json` globally):
 |---|---|---|
 | `create_inbox` | `expires_in?` (60 to 2592000 s), `domain?`, `local_part?` (own custom domain only) | `id` (`inb_...`), `address`, `domain`, `livemode`, `status`, `created_at`, `expires_at`; a `note` about the fixture message in test mode |
 | `list_messages` | `inbox_id`, `limit?` (1 to 100), `since?` (ISO 8601), `cursor?` | `messages[]` with `id`, `from`, `to`, `subject`, `received_at`, `size`, `attachment_count`; `has_more`, `next_cursor` |
-| `get_message` | `message_id` (`msg_...`) | `text` (HTML converted when no text part; cut at 20,000 chars with `text_truncated`), `html_length`, `otp_codes[]` (4 to 8 digit codes, subject first), `links[]`, `attachments[]`, headers |
+| `get_message` | `message_id` (`msg_...`) | `text` (HTML converted when no text part; cut at 20,000 chars with `text_truncated`), `html_length`, `otp_codes[]` (4 to 8 digit codes, subject first, text and HTML), `links[]`, `attachments[]`, `from`, `to`, `subject`, `date`, `truncated`, `loopback` |
 | `wait_for_message` | `inbox_id`, `subject_contains?`, `from_contains?`, `since?`, `timeout_seconds?` (default 60, max 300) | `{found: true, waited_seconds, message}` with the same enriched message as `get_message`, or `{found: false, waited_seconds, polls, message}` after the timeout. Never throws on timeout. |
 | `delete_inbox` | `inbox_id` | `{deleted: true, inbox_id}` |
 
-`wait_for_message` polls every 2 seconds and, when the API answers 429, waits for its `Retry-After` before trying again. API errors come back as readable tool errors: `unauthenticated` points at the key, `rate_limited` and `quota_exceeded` include the retry time, `limit_reached` suggests `delete_inbox`.
+`wait_for_message` polls every 2 seconds and, when the API answers 429 `rate_limited`, waits for its `Retry-After` before trying again; a `quota_exceeded` 429 or three server errors in a row stop the wait and surface as a tool error. API errors come back as readable tool errors: `unauthenticated` points at the key, `rate_limited` and `quota_exceeded` include the retry time, `limit_reached` suggests `delete_inbox`.
 
 ## Example agent prompt
 

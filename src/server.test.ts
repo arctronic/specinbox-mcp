@@ -1,7 +1,7 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { describe, expect, test, vi } from "vitest";
-import { SpecinboxClient, SpecinboxError, type Message, type MessageSummary } from "./client.js";
+import { SpecinboxClient, SpecinboxError, VERSION, type Message, type MessageSummary } from "./client.js";
 import { createInbox, createServer, deleteInbox, getMessage, listMessages, waitForMessage } from "./server.js";
 
 const KEY = "tm_test_" + "a".repeat(43);
@@ -105,6 +105,13 @@ describe("get_message", () => {
     expect(out.text_truncated).toBe(false);
   });
 
+  test("finds the code in the HTML part when the text part is only a stub", async () => {
+    const q = fetchQueue(jsonResponse(200, { ...detail, subject: "Sign in to Acme", text: "View this email in your browser", html: "<p>Your one-time code is <b>883201</b></p>" }));
+    const out = await getMessage(new SpecinboxClient(KEY, API, q.fetch), { message_id: "msg_1" });
+    expect(out.text).toBe("View this email in your browser");
+    expect(out.otp_codes).toEqual(["883201"]);
+  });
+
   test("falls back to stripped HTML when there is no text part, and truncates long bodies", async () => {
     const long = "x".repeat(25_000);
     const q = fetchQueue(jsonResponse(200, { ...detail, subject: "Hello", text: "", html: `<p>Code <b>5566</b></p><p>${long}</p>` }));
@@ -150,6 +157,43 @@ describe("wait_for_message", () => {
     expect(out.found).toBe(true);
     expect(clock.sleep).toHaveBeenCalledTimes(1);
     expect(clock.sleep).toHaveBeenCalledWith(3000);
+  });
+
+  test("surfaces a 429 quota_exceeded at once instead of sleeping out the timeout", async () => {
+    const q = fetchQueue(
+      jsonResponse(429, { error: { type: "quota_exceeded", message: "Daily request quota reached.", request_id: "req_q" } }, { "Retry-After": "35400" }),
+    );
+    const clock = fakeClock();
+    await expect(waitForMessage(new SpecinboxClient(KEY, API, q.fetch), { inbox_id: "inb_1" }, clock)).rejects.toBeInstanceOf(SpecinboxError);
+    expect(q.calls).toHaveLength(1);
+    expect(clock.sleep).not.toHaveBeenCalled();
+  });
+
+  test("surfaces a rate_limited 429 whose Retry-After is past the deadline", async () => {
+    const q = fetchQueue(jsonResponse(429, { error: { type: "rate_limited", message: "slow down", request_id: "req_r" } }, { "Retry-After": "30" }));
+    const clock = fakeClock();
+    await expect(waitForMessage(new SpecinboxClient(KEY, API, q.fetch), { inbox_id: "inb_1", timeout_seconds: 10 }, clock)).rejects.toBeInstanceOf(SpecinboxError);
+    expect(clock.sleep).not.toHaveBeenCalled();
+  });
+
+  test("a 429 without a numeric Retry-After falls back to the poll interval", async () => {
+    const q = fetchQueue(new Response("rate limited", { status: 429 }), listWith(summary), jsonResponse(200, detail));
+    const clock = fakeClock();
+    const out = await waitForMessage(new SpecinboxClient(KEY, API, q.fetch), { inbox_id: "inb_1" }, clock);
+    expect(out.found).toBe(true);
+    expect(clock.sleep).toHaveBeenCalledWith(2000);
+  });
+
+  test("keeps polling through transient 5xx but gives up after three in a row", async () => {
+    const err503 = () => jsonResponse(503, { error: { type: "unavailable", message: "try later", request_id: "req_5" } });
+    const ok = fetchQueue(err503(), err503(), listWith(summary), jsonResponse(200, detail));
+    const out = await waitForMessage(new SpecinboxClient(KEY, API, ok.fetch), { inbox_id: "inb_1" }, fakeClock());
+    expect(out.found).toBe(true);
+    expect(ok.calls).toHaveLength(4);
+
+    const down = fetchQueue(err503(), err503(), err503(), listWith(summary));
+    await expect(waitForMessage(new SpecinboxClient(KEY, API, down.fetch), { inbox_id: "inb_1" }, fakeClock())).rejects.toBeInstanceOf(SpecinboxError);
+    expect(down.calls).toHaveLength(3);
   });
 
   test("returns found: false (not an exception) after the timeout", async () => {
@@ -200,6 +244,7 @@ describe("MCP wiring", () => {
 
   test("exposes the five tools with descriptions and schemas", async () => {
     const client = await connect(fetchQueue().fetch);
+    expect(client.getServerVersion()?.version).toBe(VERSION);
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual(["create_inbox", "delete_inbox", "get_message", "list_messages", "wait_for_message"]);
     for (const t of tools) expect(t.description?.length ?? 0).toBeGreaterThan(80);

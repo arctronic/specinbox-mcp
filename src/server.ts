@@ -4,7 +4,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
-import { SpecinboxClient, SpecinboxError, describeError, type Message } from "./client.js";
+import { SpecinboxClient, SpecinboxError, VERSION, describeError, type Message } from "./client.js";
 import { extractLinks, extractOtpCodes, stripHtml } from "./extract.js";
 
 export interface Deps {
@@ -70,7 +70,9 @@ export function enrichMessage(m: Message) {
     text,
     text_truncated: text.length < bodyText.length,
     html_length: m.html.length,
-    otp_codes: extractOtpCodes(m.subject, bodyText),
+    // The text part may be a stub ("View this email in your browser") while the
+    // code lives only in the HTML, so scan both; dedupe handles the overlap.
+    otp_codes: extractOtpCodes(m.subject, bodyText, m.text ? stripHtml(m.html) : ""),
     links: extractLinks(bodyText, m.html),
     attachments: m.attachments,
     truncated: m.truncated,
@@ -93,12 +95,14 @@ export async function waitForMessage(
   const subj = args.subject_contains?.toLowerCase();
   const from = args.from_contains?.toLowerCase();
   let polls = 0;
+  let serverErrors = 0;
 
   for (;;) {
     let waitMs = POLL_MS;
     try {
       polls += 1;
       const list = await client.listMessages(args.inbox_id, { limit: 50, since: args.since });
+      serverErrors = 0;
       const hit = list.data.find(
         (m) => (!subj || m.subject.toLowerCase().includes(subj)) && (!from || m.from.toLowerCase().includes(from)),
       );
@@ -110,9 +114,16 @@ export async function waitForMessage(
         };
       }
     } catch (err) {
-      // Politeness: a 429 says when to come back; honour it instead of hammering.
-      if (err instanceof SpecinboxError && err.status === 429 && err.retryAfter !== undefined) {
-        waitMs = Math.max(err.retryAfter * 1000, POLL_MS);
+      if (!(err instanceof SpecinboxError)) throw err;
+      if (err.status === 429 && err.type !== "quota_exceeded") {
+        // Politeness: a 429 says when to come back; honour it instead of hammering.
+        // No numeric Retry-After (a CDN or proxy 429) means plain polling cadence.
+        // quota_exceeded falls through: its Retry-After is hours or days away, and
+        // the agent needs to see the quota hint, not a found: false after the timeout.
+        waitMs = err.retryAfter === undefined ? POLL_MS : Math.max(err.retryAfter * 1000, POLL_MS);
+        if (waitMs > deadline - deps.now()) throw err;
+      } else if (err.status >= 500 && ++serverErrors < 3) {
+        // Transient 502/503: keep polling; three in a row is an outage, surface it.
       } else {
         throw err;
       }
@@ -162,7 +173,7 @@ const since = z
 
 export function createServer(opts: { apiKey: string; apiUrl: string; fetch?: typeof fetch }, deps: Deps = realDeps): McpServer {
   const client = new SpecinboxClient(opts.apiKey, opts.apiUrl, opts.fetch);
-  const server = new McpServer({ name: "specinbox", version: "0.1.0" });
+  const server = new McpServer({ name: "specinbox", version: VERSION });
 
   server.registerTool(
     "create_inbox",
