@@ -13,6 +13,8 @@ if (!apiKey) {
       "specinbox-mcp: SPECINBOX_API_KEY is not set.",
       "Create a key at https://specinbox.com/keys (tm_test_ for the sandbox, tm_live_ for real mail) and pass it as an environment variable, for example:",
       "  claude mcp add specinbox -e SPECINBOX_API_KEY=tm_test_... -- npx -y specinbox-mcp",
+      "or, until the npm package is published, from a clone:",
+      "  claude mcp add specinbox -e SPECINBOX_API_KEY=tm_test_... -- node /path/to/specinbox-mcp/dist/index.js",
       "Docs: https://specinbox.com/docs/mcp",
     ].join("\n"),
   );

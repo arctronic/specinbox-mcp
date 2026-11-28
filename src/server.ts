@@ -180,10 +180,10 @@ export function createServer(opts: { apiKey: string; apiUrl: string; fetch?: typ
     {
       title: "Create inbox",
       description:
-        "Create a fresh, real email inbox and get its address. Use it before any flow that sends an email: signing up on a site, requesting an OTP, a magic link or a password reset. Returns the inbox id (inb_...) you pass to the other tools and the address to type into the form. By default the inbox never expires and sits on a random public Specinbox domain; set expires_in to have it clean itself up. domain and local_part only work on your organization's own verified custom domain. With a tm_test_ key the inbox is a sandbox inbox pre-seeded with one fixture message whose code is 424242.",
+        "Create a fresh, real email inbox and get its address. Use it before any flow that sends an email: signing up on a site, requesting an OTP, a magic link or a password reset. Returns the inbox id (inb_...) you pass to the other tools and the address to type into the form. By default the inbox never expires and sits on the default public Specinbox domain, in.specinbox.com (another public domain only while that one is offline), unless you pass domain; set expires_in to have it clean itself up. domain and local_part only work on your organization's own verified custom domain. With a tm_test_ key the inbox is a sandbox inbox pre-seeded with one fixture message whose code is 424242.",
       inputSchema: {
         expires_in: z.number().int().min(60).max(2_592_000).optional().describe("Seconds until the inbox expires on its own (60 to 2592000). Omit for no expiry."),
-        domain: z.string().optional().describe("A domain from your account's domain list. Omit for a random public domain. Ignored by test keys."),
+        domain: z.string().optional().describe("A domain from your account's domain list. Omit for the default public domain, in.specinbox.com. Ignored by test keys."),
         local_part: z.string().regex(/^[a-z0-9][a-z0-9._+-]{0,63}$/).optional().describe("The part before @, only on your own verified custom domain."),
       },
     },
