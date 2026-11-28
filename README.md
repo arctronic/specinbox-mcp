@@ -86,7 +86,7 @@ A typical run: `create_inbox` gives `k3v9mn2x7qa1@in.specinbox.com`; the agent f
 
 ## Test mode
 
-With a `tm_test_` key every inbox is a sandbox inbox that nothing outside can email. It is created already holding one fixture message, `Your verification code is 424242` from `Specinbox Fixtures <fixtures@sandbox.temp-mail.lol>`, so `wait_for_message` returns at once with `otp_codes: ["424242"]`. Use it to wire up and test an agent without sending real mail, and pass `since` to skip the fixture when you inject your own messages with `POST /v1/test/inboxes/{inbox_id}/messages`.
+With a `tm_test_` key every inbox is a sandbox inbox that nothing outside can email. It is created already holding one fixture message, `Your verification code is 424242` from `Specinbox Fixtures <fixtures@sandbox.specinbox.com>`, so `wait_for_message` returns at once with `otp_codes: ["424242"]`. Use it to wire up and test an agent without sending real mail, and pass `since` to skip the fixture when you inject your own messages with `POST /v1/test/inboxes/{inbox_id}/messages`.
 
 ## Develop
 

@@ -32,7 +32,7 @@ const summary: MessageSummary = {
   object: "message",
   inbox_id: "inb_1",
   from: "Acme <no-reply@acme.test>",
-  to: "k3v9@sandbox.temp-mail.lol",
+  to: "k3v9@sandbox.specinbox.com",
   subject: "Your verification code is 731942",
   received_at: "2026-12-07T14:05:03Z",
   size: 812,
@@ -61,8 +61,8 @@ describe("create_inbox", () => {
       jsonResponse(201, {
         id: "inb_1",
         object: "inbox",
-        address: "k3v9@sandbox.temp-mail.lol",
-        domain: "sandbox.temp-mail.lol",
+        address: "k3v9@sandbox.specinbox.com",
+        domain: "sandbox.specinbox.com",
         livemode: false,
         status: "active",
         created_at: "2026-12-07T14:05:00Z",
@@ -71,7 +71,7 @@ describe("create_inbox", () => {
     );
     const out = await createInbox(new SpecinboxClient(KEY, API, q.fetch), { expires_in: 600 });
     expect(out.id).toBe("inb_1");
-    expect(out.address).toBe("k3v9@sandbox.temp-mail.lol");
+    expect(out.address).toBe("k3v9@sandbox.specinbox.com");
     expect(out.note).toContain("424242");
     expect(q.calls[0].init.body).toBe(JSON.stringify({ expires_in: 600 }));
   });
@@ -254,14 +254,14 @@ describe("MCP wiring", () => {
 
   test("a tool call returns JSON text, and an API error returns isError with a readable message", async () => {
     const q = fetchQueue(
-      jsonResponse(201, { id: "inb_1", object: "inbox", address: "a@sandbox.temp-mail.lol", domain: "sandbox.temp-mail.lol", livemode: false, status: "active", created_at: "x", expires_at: null }),
+      jsonResponse(201, { id: "inb_1", object: "inbox", address: "a@sandbox.specinbox.com", domain: "sandbox.specinbox.com", livemode: false, status: "active", created_at: "x", expires_at: null }),
       jsonResponse(401, { error: { type: "unauthenticated", message: "Invalid API key.", request_id: "req_3" } }),
     );
     const client = await connect(q.fetch);
 
     const ok = await client.callTool({ name: "create_inbox", arguments: {} });
     const text = (ok.content as { type: string; text: string }[])[0].text;
-    expect(JSON.parse(text).address).toBe("a@sandbox.temp-mail.lol");
+    expect(JSON.parse(text).address).toBe("a@sandbox.specinbox.com");
     expect(ok.isError).toBeFalsy();
 
     const bad = await client.callTool({ name: "list_messages", arguments: { inbox_id: "inb_1" } });
