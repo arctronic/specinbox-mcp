@@ -10,6 +10,17 @@ You need a Specinbox API key from <https://specinbox.com/keys>. A `tm_test_` key
 
 Requires Node 18 or newer.
 
+**npm package coming soon.** The source is at <https://github.com/arctronic/specinbox-mcp>. Until `specinbox-mcp` is on npm, run it from a clone and point your MCP client at the built file instead of `npx -y specinbox-mcp`:
+
+```sh
+git clone https://github.com/arctronic/specinbox-mcp.git
+cd specinbox-mcp && npm install && npm run build
+# then use: node /absolute/path/to/specinbox-mcp/dist/index.js
+claude mcp add specinbox -e SPECINBOX_API_KEY=tm_test_... -- node /absolute/path/to/specinbox-mcp/dist/index.js
+```
+
+The snippets below show the npm form that applies once the package is published.
+
 ### Claude Code
 
 ```sh
@@ -53,7 +64,7 @@ Add to `.cursor/mcp.json` in the project (or `~/.cursor/mcp.json` globally):
 | Variable | Required | Meaning |
 |---|---|---|
 | `SPECINBOX_API_KEY` | yes | `tm_live_...` or `tm_test_...`. The server exits with a clear message when it is missing. |
-| `SPECINBOX_API_URL` | no | API base URL, default `https://devapi.temp-mail.lol`. |
+| `SPECINBOX_API_URL` | no | API base URL, default `https://api.specinbox.com` (`https://devapi.temp-mail.lol` is a legacy alias of the same server). |
 
 ## Tools
 
@@ -71,7 +82,7 @@ Add to `.cursor/mcp.json` in the project (or `~/.cursor/mcp.json` globally):
 
 > Sign up on https://staging.example.com with a new Specinbox address, then read the OTP from the inbox and finish the signup.
 
-A typical run: `create_inbox` gives `k3v9pq7m2a1z8xoc@temp-mail.lol`; the agent fills the form with it; `wait_for_message` with `subject_contains: "code"` returns the mail with `otp_codes: ["731942"]`; the agent types the code; `delete_inbox` cleans up.
+A typical run: `create_inbox` gives `k3v9mn2x7qa1@in.specinbox.com`; the agent fills the form with it; `wait_for_message` with `subject_contains: "code"` returns the mail with `otp_codes: ["731942"]`; the agent types the code; `delete_inbox` cleans up.
 
 ## Test mode
 
@@ -91,6 +102,7 @@ Commit messages are one line, at most 80 characters, no trailers: `git config co
 
 ## Links
 
+- Source and issues: <https://github.com/arctronic/specinbox-mcp>
 - Docs: <https://specinbox.com/docs/mcp>
 - API reference and OpenAPI spec: <https://specinbox.com/docs/api>
 - Support: contact@tronics.dev

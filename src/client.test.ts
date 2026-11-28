@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { SpecinboxClient, SpecinboxError, describeError } from "./client.js";
+import { DEFAULT_API_URL, SpecinboxClient, SpecinboxError, describeError } from "./client.js";
 
 function jsonResponse(status: number, body: unknown, headers: Record<string, string> = {}): Response {
   return new Response(body === null ? null : JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
@@ -19,6 +19,10 @@ function fetchQueue(...responses: Response[]) {
 const KEY = "tm_test_" + "a".repeat(43);
 
 describe("SpecinboxClient.request", () => {
+  test("defaults to the production API host", () => {
+    expect(DEFAULT_API_URL).toBe("https://api.specinbox.com");
+  });
+
   test("sends the bearer key, JSON body and query params to the /v1 base", async () => {
     const q = fetchQueue(jsonResponse(201, { id: "inb_1" }), jsonResponse(200, { object: "list", data: [], has_more: false, next_cursor: null }));
     const client = new SpecinboxClient(KEY, "https://api.example.test/", q.fetch);

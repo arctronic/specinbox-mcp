@@ -1,9 +1,9 @@
 // Thin fetch wrapper over the Specinbox /v1 API. Shapes mirror the public
-// OpenAPI document (https://devapi.temp-mail.lol/v1/openapi.json); nothing
+// OpenAPI document (https://api.specinbox.com/v1/openapi.json); nothing
 // here is invented.
 import { createRequire } from "node:module";
 
-export const DEFAULT_API_URL = "https://devapi.temp-mail.lol";
+export const DEFAULT_API_URL = "https://api.specinbox.com";
 
 export const VERSION: string = createRequire(import.meta.url)("../package.json").version;
 
